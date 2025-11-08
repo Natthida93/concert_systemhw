@@ -55,8 +55,6 @@ document.addEventListener("DOMContentLoaded", function () {
         ScrollReveal().reveal('.home-img, .services-container, .portfolio-box, .contact form', { origin: 'bottom' });
         ScrollReveal().reveal('.home-content h1, .about-img', { origin: 'left' });
         ScrollReveal().reveal('.home-content p, .about-content', { origin: 'right' });
-    } else {
-        console.warn("ScrollReveal not loaded.");
     }
 
     /*==================== Typed.js ====================*/
@@ -77,7 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
     /*==================== Login Form Handling ====================*/
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
-        loginForm.addEventListener('submit', function (e) {
+        loginForm.addEventListener('submit', async function (e) {
             e.preventDefault();
 
             const fullName = document.getElementById('loginFullName').value.trim();
@@ -94,34 +92,81 @@ document.addEventListener("DOMContentLoaded", function () {
             localStorage.setItem('email', email);
             localStorage.setItem('region', region);
 
-            // 🔥 Send to backend to save in DB
-            fetch('https://concert-backend-ib7f.onrender.com/users/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    fullName: fullName,
-                    email: email,
-                    region: region
-                })
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error("Failed to login/register user");
-                }
-                return response.json();
-            })
-            .then(data => {
+            try {
+                // Use local backend URL
+                const response = await fetch('http://localhost:8080/users/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ fullName, email, region })
+                });
+
+                if (!response.ok) throw new Error('Login/register failed');
+
+                const data = await response.json();
                 console.log('User saved in DB:', data);
-                window.location.href = 'booking.html'; // Next page
-            })
-            .catch(error => {
-                console.error(" Login error:", error);
-                alert("Login failed. Try again.");
-            });
+
+                // Go to booking page
+                window.location.href = 'booking.html';
+            } catch (error) {
+                console.error('Login error:', error);
+                alert('Login failed. Try again.');
+            }
+        });
+    }
+
+    /*==================== Booking Form Handling ====================*/
+    const bookingForm = document.getElementById('paymentForm');
+    if (bookingForm) {
+        bookingForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const userName = localStorage.getItem('fullName') || 'Unknown';
+            const userEmail = localStorage.getItem('email');
+            const userRegion = localStorage.getItem('region') || 'Unknown';
+
+            const concertSelect = document.getElementById('concertSelect');
+            const selectedOption = concertSelect.options[concertSelect.selectedIndex];
+            const concertId = selectedOption.value;
+            const price = selectedOption.getAttribute('data-price');
+            const file = document.getElementById('proof').files[0];
+
+            if (!file || !userEmail) {
+                alert("Missing required data.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("proof", file);
+            formData.append("userEmail", userEmail);
+            formData.append("concertId", concertId);
+            formData.append("price", parseFloat(price));
+
+            try {
+                // Upload payment
+                const paymentRes = await fetch('http://localhost:8080/payments', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!paymentRes.ok) throw new Error('Payment failed');
+
+                // Create booking
+                const bookingRes = await fetch('http://localhost:8080/bookings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userEmail, concertId })
+                });
+
+                if (!bookingRes.ok) throw new Error('Booking failed');
+
+                localStorage.setItem('bookedConcert', selectedOption.textContent);
+                window.location.href = 'success.html';
+            } catch (err) {
+                console.error(err);
+                alert(err.message);
+            }
         });
     }
 });
-
-
