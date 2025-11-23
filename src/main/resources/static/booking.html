@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Book Concert</title>
     <link rel="stylesheet" href="style.css" />
 </head>
@@ -16,106 +17,139 @@
 
         <label for="concertSelect">Choose a concert:</label><br />
         <select id="concertSelect">
-            <option value="1" data-price="120">Taylor Swift Tour - $120</option>
-            <option value="2" data-price="75">Keshi Live - $75</option>
-            <option value="3" data-price="140">Coldplay World Tour - $140</option>
-            <option value="4" data-price="95">MarkTuan World Tour High As You - $95</option>
-            <option value="5" data-price="110">Fujii Kaze World Tour - $110</option>
-            <option value="6" data-price="60">Riizing Loud Concert- $60</option>
+            <!-- Options will be loaded dynamically -->
         </select>
 
-        <p><strong>Price:</strong> $<span id="concertPrice">120</span></p>
+        <p><strong>Price:</strong> $<span id="concertPrice">0</span></p>
+        <p><strong>Available Seats:</strong> <span id="availableSeats">0</span></p>
 
         <form id="paymentForm">
             <label for="proof">Upload payment screenshot:</label><br />
-            <input type="file" id="proof" required /><br /><br />
+            <input type="file" id="proof" accept="image/*" required /><br /><br />
             <button type="submit" class="btn">Submit Booking</button>
         </form>
     </div>
 </section>
 
-<!-- ScrollReveal and Typed.js from CDN -->
-<script src="https://unpkg.com/scrollreveal"></script>
-<script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
-
 <script>
-    const backendUrl = "http://localhost:8080";
+    const backendUrl = "http://localhost:8081";
 
-    // Load user info
     const userName = localStorage.getItem("fullName") || "Unknown";
     const userRegion = localStorage.getItem("region") || "Unknown";
-    const userEmail = localStorage.getItem("email") || "";
+    const userEmail = localStorage.getItem("userEmail") || "";
 
     document.getElementById("userName").textContent = userName;
     document.getElementById("userRegion").textContent = userRegion;
 
-    // Update price display on selection
     const concertSelect = document.getElementById("concertSelect");
     const concertPrice = document.getElementById("concertPrice");
+    const availableSeatsSpan = document.getElementById("availableSeats");
 
-    concertSelect.addEventListener("change", () => {
-      const selectedOption = concertSelect.options[concertSelect.selectedIndex];
-      concertPrice.textContent = selectedOption.getAttribute("data-price");
-    });
+    let concerts = [];
 
-    // Submit form
-    document.getElementById("paymentForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
+    async function loadConcerts() {
+        try {
+            const res = await fetch(`${backendUrl}/concerts`);
+            concerts = await res.json();
 
-      const file = document.getElementById("proof").files[0];
-      const selectedOption = concertSelect.options[concertSelect.selectedIndex];
-      const concertId = selectedOption.value;
-      const price = selectedOption.getAttribute("data-price");
+            concertSelect.innerHTML = "";
+            concerts.forEach(c => {
+                const option = document.createElement("option");
+                option.value = c.id;
+                option.textContent = `${c.title} — $${c.price}`;
+                option.dataset.price = c.price;
+                option.dataset.seats = c.availableSeats;
+                concertSelect.appendChild(option);
+            });
 
-      if (!file || !userEmail) {
-        alert("Missing required data.");
-        return;
-      }
+            updateConcertInfo();
 
-      const formData = new FormData();
-      formData.append("proof", file);
-      formData.append("userEmail", userEmail);
-      formData.append("concertId", concertId);
-      formData.append("price", parseFloat(price));
-
-      try {
-        // 1. Upload payment proof
-        const res = await fetch(`${backendUrl}/payments`, {
-          method: "POST",
-          body: formData
-        });
-
-        if (res.ok) {
-          // 2. Then create booking
-          const bookingRes = await fetch(`${backendUrl}/bookings`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              userEmail: userEmail,
-              concertId: concertId
-            })
-          });
-
-          if (bookingRes.ok) {
-          const concertText = selectedOption.textContent;
-                    // Save concert name for success page
-                    localStorage.setItem("bookedConcert", concertText);
-
-                    //  Go to success page
-                    window.location.href = "success.html"
-          } else {
-            alert("Booking failed.");
-          }
-        } else {
-          alert("Payment failed.");
+        } catch (err) {
+            console.error("Error loading concerts:", err);
+            alert("Failed to load concerts.");
         }
-      } catch (err) {
-        console.error("Error:", err);
-        alert("An error occurred.");
-      }
+    }
+
+    function updateConcertInfo() {
+        const selected = concertSelect.options[concertSelect.selectedIndex];
+        concertPrice.textContent = selected.dataset.price;
+        availableSeatsSpan.textContent = selected.dataset.seats;
+    }
+
+    concertSelect.addEventListener("change", updateConcertInfo);
+
+    document.getElementById("paymentForm").addEventListener("submit", async e => {
+        e.preventDefault();
+
+        const selected = concertSelect.options[concertSelect.selectedIndex];
+        const concertId = selected.value;
+        const availableSeats = parseInt(selected.dataset.seats);
+
+        if (!userEmail) {
+            alert("Please log in again.");
+            return;
+        }
+
+        if (availableSeats <= 0) {
+            alert("This concert is fully booked.");
+            return;
+        }
+
+        const file = document.getElementById("proof").files[0];
+        if (!file) {
+            alert("Please upload a payment screenshot.");
+            return;
+        }
+
+        try {
+            // 1️⃣ Upload payment proof
+            const formData = new FormData();
+            formData.append("proof", file);
+            formData.append("userEmail", userEmail);
+            formData.append("concertId", concertId);
+            formData.append("price", parseFloat(selected.dataset.price));
+
+            const paymentRes = await fetch(`${backendUrl}/payments`, {
+                method: "POST",
+                body: formData
+            });
+
+            if (!paymentRes.ok) {
+                const msg = await paymentRes.text();
+                alert("Payment failed: " + msg);
+                return;
+            }
+
+            // 2️⃣ Create booking
+            const bookingRes = await fetch(`${backendUrl}/bookings`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userEmail, concertId })
+            });
+
+            if (!bookingRes.ok) {
+                const msg = await bookingRes.text();
+                alert("Booking failed: " + msg);
+                return;
+            }
+
+            const bookingData = await bookingRes.json();
+
+            localStorage.setItem("bookedConcert", selected.textContent);
+            localStorage.setItem("seatNumber", bookingData.seatNumber);
+            localStorage.setItem("status", bookingData.status);
+
+            // Redirect to success page
+            window.location.href = "success.html";
+
+        } catch (err) {
+            console.error(err);
+            alert("Something went wrong. Try again.");
+        }
     });
+
+    // Initial load
+    loadConcerts();
 </script>
 
 </body>

@@ -22,9 +22,19 @@ public class Booking {
     @JoinColumn(name = "concert_id", nullable = false)
     private Concert concert;
 
+    @Column(name = "booking_time")
     private LocalDateTime bookingTime;
 
-    // Auto-set the bookingTime before save
+    @Column(name = "seat_number")
+    private String seatNumber;
+
+    @Column(name = "status")
+    private String status; // e.g., "Pending", "Paid"
+
+    @Column(name = "payment_proof")
+    private String paymentProof; // path or filename of uploaded image
+
+    // Auto-set booking time before saving
     @PrePersist
     protected void onCreate() {
         this.bookingTime = LocalDateTime.now();
@@ -47,6 +57,15 @@ public class Booking {
         return bookingTime;
     }
 
+    public String getSeatNumber() {
+        return seatNumber;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+
     // === SETTERS ===
     public void setId(Long id) {
         this.id = id;
@@ -62,5 +81,17 @@ public class Booking {
 
     public void setBookingTime(LocalDateTime bookingTime) {
         this.bookingTime = bookingTime;
+    }
+
+    public void setSeatNumber(String seatNumber) {
+        this.seatNumber = seatNumber;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public void setPaymentProof(String paymentProof) {
+        this.paymentProof = paymentProof;
     }
 }

@@ -36,9 +36,9 @@
           color: #333;
         }
 
-        .success-container a {
+        .success-container .btn {
           display: inline-block;
-          margin-top: 20px;
+          margin: 15px 10px 0 10px;
           padding: 10px 20px;
           background: #007bff;
           color: #fff;
@@ -46,7 +46,7 @@
           border-radius: 8px;
         }
 
-        .success-container a:hover {
+        .success-container .btn:hover {
           background: #0056b3;
         }
 
@@ -60,7 +60,8 @@
 <div class="success-container">
     <h1>✅ Booking Successful!</h1>
     <p id="message">Thank you for booking. We’ve received your payment proof.</p>
-    <a href="login.html">Back to Home</a>
+    <a href="login.html" class="btn">Back to Home</a>
+    <a href="history.html" class="btn">View Booking History</a>
 </div>
 
 <script>
@@ -70,10 +71,12 @@
         `Thank you for booking "${concertName}". We’ve received your payment proof.`;
       localStorage.removeItem("bookedConcert"); // cleanup
     }
+
+    // ✅ Automatically redirect to history page after 5 seconds
+    setTimeout(() => {
+        window.location.href = "history.html";
+    }, 5000); // 5000 ms = 5 seconds
 </script>
 
 </body>
 </html>
-
-
-

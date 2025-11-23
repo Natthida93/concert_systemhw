@@ -16,8 +16,10 @@ public class Concert {
 
     private Double price;
 
-    // --- Getters and Setters ---
+    private Integer totalSeats;
+    private Integer availableSeats;
 
+    // --- Getters and Setters ---
     public Long getId() {
         return id;
     }
@@ -56,5 +58,21 @@ public class Concert {
 
     public void setPrice(Double price) {
         this.price = price;
+    }
+
+    public Integer getTotalSeats() {
+        return totalSeats;
+    }
+
+    public void setTotalSeats(Integer totalSeats) {
+        this.totalSeats = totalSeats;
+    }
+
+    public Integer getAvailableSeats() {
+        return availableSeats;
+    }
+
+    public void setAvailableSeats(Integer availableSeats) {
+        this.availableSeats = availableSeats;
     }
 }

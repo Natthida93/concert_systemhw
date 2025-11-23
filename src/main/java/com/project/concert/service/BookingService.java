@@ -32,13 +32,13 @@ public class BookingService {
         Concert concert = concertRepository.findById(concertId)
                 .orElseThrow(() -> new RuntimeException("Concert not found"));
 
-        // ✅ Check for duplicate booking (user already booked this concert)
+        // Check for duplicate booking (user already booked this concert)
         Optional<Booking> existingBooking = bookingRepository.findByUserAndConcert(user, concert);
         if (existingBooking.isPresent()) {
             throw new RuntimeException("User has already booked this concert.");
         }
 
-        // ✅ Save new booking
+        // Save new booking
         Booking booking = new Booking();
         booking.setUser(user);
         booking.setConcert(concert);
